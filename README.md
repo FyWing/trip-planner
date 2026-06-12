@@ -142,6 +142,23 @@
 
 - Web: http://localhost:5173
 
+如果 http://localhost:5173 打不开，先确认是不是旧的 Vite 进程占着端口：
+
+    Get-NetTCPConnection -LocalPort 5173 | Select-Object LocalAddress,LocalPort,State,OwningProcess
+
+如果看到已有 node 进程占用 5173，可以先停止它：
+
+    Stop-Process -Id <OwningProcess> -Force
+
+然后重新从 frontend 目录启动：
+
+    cd F:\Project\trip-planner\helloagents-trip-planner\frontend
+    npm run dev -- --host 0.0.0.0 --port 5173
+
+注意：`npm run dev` 后面的单独 `--` 不能省，它表示把后面的 `--host` 和 `--port` 原样传给 Vite。如果 5173 仍然被其他程序占用，可以临时换端口：
+
+    npm run dev -- --host 0.0.0.0 --port 5174
+
 ## 主要接口
 
 - POST /api/trip/plan：生成旅行计划
