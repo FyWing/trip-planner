@@ -1,60 +1,61 @@
 # HelloAgents Trip Planner
 
-A stable web app for generating structured multi-day travel plans. The app combines a FastAPI backend, a Vue 3 frontend, Amap data, budget hints, weather, POI candidates, and an OpenAI-compatible LLM service.
+这是一个稳定版旅行规划 Web 应用。项目由 FastAPI 后端和 Vue 3 前端组成，后端负责调用高德地图、整理景点/酒店/餐饮/天气/预算等结构化上下文，再交给 OpenAI-compatible LLM 生成多日旅行计划；前端负责填写需求、展示行程、地图、图片以及导出结果。
 
-This branch is intentionally focused on the runnable product. Post-training data, eval records, model configs, experiment reports, and local Codex workflow skills are not part of this stable app surface.
+当前 stable-cleanup 分支只保留可运行的产品主线。训练数据、评测记录、模型配置、实验报告、Codex 工作流技能和过程性 TODO 已经移出这个稳定分支。
 
-## Features
+## 功能
 
-- Multi-day trip planning from destination, dates, travelers, budget, transport, lodging, and preferences.
-- Structured planning context with attractions, hotels, restaurants, weather, ticket prices, and budget hints.
-- FastAPI API with health checks, POI lookup, weather lookup, route lookup, photo lookup, and trip planning endpoints.
-- Vue 3 + TypeScript frontend with form-based trip requests, route map display, image export, and PDF export.
-- Local runtime caches for Amap context queries, kept out of Git.
+- 根据目的地、日期、人数、预算、交通、住宿和偏好生成多日旅行计划。
+- 后端会整理景点、酒店、餐饮、天气、票价和预算 hint，减少模型自由编造。
+- 提供 FastAPI 接口：行程生成、健康检查、POI 搜索、天气查询、路线规划、POI 详情和景点图片。
+- 前端使用 Vue 3 + TypeScript + Ant Design Vue，支持需求填写、结果展示、地图展示、图片导出和 PDF 导出。
+- 景点图片优先使用高德 POI 图片，高德没有时再使用 Unsplash，仍没有时前端显示占位图。
+- 高德查询缓存默认放在 .cache/，不进入 Git。
 
-## Preview
+## 界面预览
 
-Request form:
+旅行需求填写：
 
-![Trip request form](docs/images/trip-request.png)
+![旅行需求填写](docs/images/trip-request.png)
 
-Trip result:
+旅行计划结果：
 
-![Trip plan result](docs/images/trip-plan-result.png)
+![旅行计划结果](docs/images/trip-plan-result.png)
 
-## Tech Stack
+## 技术栈
 
-Backend:
+后端：
 
 - FastAPI
 - HelloAgents SimpleAgent
-- OpenAI-compatible LLM service
-- Amap HTTP API and optional Amap MCP routes
-- Pydantic schemas
+- OpenAI-compatible LLM 服务
+- 高德地图 HTTP API 和可选高德 MCP 路由
+- Pydantic schema 校验
 
-Frontend:
+前端：
 
 - Vue 3
 - TypeScript
 - Vite
 - Ant Design Vue
-- Amap Web JS API
-- html2canvas and jsPDF export
+- 高德地图 Web JS API
+- html2canvas 和 jsPDF 导出
 
-## Project Layout
+## 目录结构
 
     helloagents-trip-planner/
-    +-- backend/                 FastAPI app and planner runtime logic
+    +-- backend/                 后端应用和规划运行逻辑
     |   +-- app/
-    |   |   +-- agents/           Planner agent, prompts, query builder, feedback
-    |   |   +-- api/              FastAPI app and route modules
-    |   |   +-- models/           Trip request and trip plan schemas
-    |   |   +-- planner/          Context, POI, pricing, weather, rerank, validation
-    |   |   +-- services/         LLM, Amap MCP, Unsplash, subprocess env helpers
+    |   |   +-- agents/           Planner agent、prompt、query builder、反馈逻辑
+    |   |   +-- api/              FastAPI app 和路由模块
+    |   |   +-- models/           TripRequest / TripPlan 等 schema
+    |   |   +-- planner/          上下文、POI、预算、票价、天气、rerank、输出校验
+    |   |   +-- services/         LLM、高德 MCP、Unsplash、子进程环境封装
     |   +-- .env.example
     |   +-- requirements.txt
     |   +-- run.py
-    +-- frontend/                Vue 3 web client
+    +-- frontend/                Vue 3 前端
     |   +-- src/
     |   |   +-- services/
     |   |   +-- types/
@@ -62,90 +63,133 @@ Frontend:
     |   +-- .env.example
     |   +-- package.json
     |   +-- vite.config.ts
-    +-- docs/images/             README screenshots
+    +-- docs/images/             README 截图
     +-- .gitignore
     +-- PROJECT_STRUCTURE.md
     +-- README.md
 
-## Requirements
+## 环境要求
 
 - Python 3.11
-- Node.js 22 or compatible
-- Amap API key
-- OpenAI-compatible LLM API key
-- Optional Unsplash API key for POI photos
+- Node.js 22 或兼容版本
+- 高德地图 API Key
+- OpenAI-compatible LLM API Key
+- 可选：Unsplash API Key，用于高德没有图片时兜底
 
-## Backend Setup
+## 启动后端
+
+进入后端目录：
 
     cd backend
+
+创建并启用虚拟环境：
+
     python -m venv .venv
-    .venv\\Scripts\\Activate.ps1
+    .venv\Scripts\Activate.ps1
+
+安装依赖：
+
     pip install -r requirements.txt
+
+创建本地环境文件：
+
     Copy-Item .env.example .env
 
-Edit backend/.env and set at least:
+编辑 backend/.env，至少配置：
 
     AMAP_API_KEY=your_amap_api_key
     LLM_MODEL_ID=your_model_name
     LLM_API_KEY=your_llm_api_key
     LLM_BASE_URL=your_openai_compatible_base_url
 
-Start the backend:
+启动后端：
 
     python run.py
 
-Default URLs:
+默认地址：
 
 - API: http://localhost:7000
 - Swagger: http://localhost:7000/docs
 - Health: http://localhost:7000/health
 
-## Frontend Setup
+## 启动前端
+
+进入前端目录：
 
     cd frontend
+
+安装依赖：
+
     npm ci
+
+创建本地环境文件：
+
     Copy-Item .env.example .env
 
-Edit frontend/.env:
+编辑 frontend/.env：
 
     VITE_API_BASE_URL=
     VITE_AMAP_WEB_KEY=your_amap_web_key
     VITE_AMAP_WEB_JS_KEY=your_amap_web_js_key
 
-When VITE_API_BASE_URL is empty, Vite proxies /api and /health to http://localhost:7000 during local development.
+开发环境里，如果 VITE_API_BASE_URL 留空，Vite 会把 /api 和 /health 代理到 http://localhost:7000。
 
-Start the frontend:
+启动前端：
 
     npm run dev -- --host 0.0.0.0 --port 5173
 
-Default URL:
+默认地址：
 
 - Web: http://localhost:5173
 
-## API Overview
+## 主要接口
 
-- POST /api/trip/plan: generate a trip plan
-- GET /api/trip/health: check planner service health
-- GET /api/map/poi: search POIs
-- GET /api/map/weather: query weather
-- POST /api/map/route: query routes
-- GET /api/poi/detail/{poi_id}: get POI details
-- GET /api/poi/photo: get a POI photo
+- POST /api/trip/plan：生成旅行计划
+- GET /api/trip/health：检查 Planner 服务
+- GET /api/map/poi：搜索 POI
+- GET /api/map/weather：查询天气
+- POST /api/map/route：规划路线
+- GET /api/poi/detail/{poi_id}：获取 POI 详情
+- GET /api/poi/photo：获取景点图片，优先高德，兜底 Unsplash
 
-## Runtime Data
+## 图片策略
 
-The app keeps regenerated caches under .cache/ by default. These files are ignored by Git and can be deleted safely when you want fresh Amap context queries.
+景点图片接口会按这个顺序处理：
 
-## Security
+1. 使用景点名和城市查询高德 POI，并读取高德返回的照片 URL。
+2. 如果高德没有合适图片，再使用 Unsplash 搜索 景点名 + 城市 + China landmark。
+3. 如果仍然没有图片，前端显示本地生成的渐变占位图，不影响行程展示。
 
-Do not commit real API keys or environment files. Environment files, local virtual environments, node_modules, build outputs, logs, caches, training artifacts, and model files are ignored.
+这样比只用 Unsplash 稳定，尤其是国内景点。
 
-## License
+## 运行时缓存
+
+默认缓存目录：
+
+- .cache/planner_context：高德 HTTP 查询和 PlannerContext 相关缓存
+- .cache/uv：高德 MCP 子进程使用的 uv 缓存
+
+这些目录都被 .gitignore 忽略，可以删除后重新生成。
+
+## 不再包含的内容
+
+稳定分支已经移除：
+
+- training/：训练数据、评测集、训练配置、训练脚本、历史实验报告
+- skills/：Codex 本地工作流技能
+- TODO.md：过程性任务记录
+- frontend/dist/：前端构建产物，可通过 npm run build 重新生成
+
+## 安全说明
+
+不要提交真实 API Key 或 .env 文件。.gitignore 已忽略本地环境、密钥文件、缓存、日志、构建产物、模型权重和训练资产。
+
+## 许可证
 
 CC BY-NC-SA 4.0
 
-## Acknowledgements
+## 致谢
 
 - HelloAgents: https://github.com/datawhalechina/Hello-Agents
-- Amap Open Platform: https://lbs.amap.com/
+- 高德地图开放平台: https://lbs.amap.com/
 - amap-mcp-server: https://github.com/sugarforever/amap-mcp-server
