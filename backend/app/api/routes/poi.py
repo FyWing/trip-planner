@@ -106,12 +106,72 @@ async def search_poi(
         )
 
 
+def _first_photo_url(photos: object) -> Optional[str]:
+    if not isinstance(photos, list):
+        return None
+    for photo in photos:
+        if isinstance(photo, dict):
+            url = photo.get("url")
+            if isinstance(url, str) and url:
+                return url
+        elif isinstance(photo, str) and photo:
+            return photo
+    return None
+
+
+def _normalize_attraction_name(value: str) -> str:
+    removable_chars = " \t\r\n·.,，。:：;；()（）[]【】《》<>「」『』-—_/\\|"
+    return "".join(char for char in value if char not in removable_chars).lower()
+
+
+def _is_same_attraction(target_name: str, poi_name: str) -> bool:
+    target = _normalize_attraction_name(target_name)
+    poi = _normalize_attraction_name(poi_name)
+    if not target or not poi:
+        return False
+    if target == poi:
+        return True
+
+    shorter, longer = sorted((target, poi), key=len)
+    return len(shorter) >= 4 and shorter in longer and len(shorter) / len(longer) >= 0.6
+
+
+def _get_amap_photo_url(name: str, city: Optional[str], amap_key: str) -> Optional[str]:
+    try:
+        amap_client = AmapPlannerClient(amap_key)
+        raw = amap_client.get(
+            "/place/text",
+            {
+                "keywords": name,
+                "city": city or "",
+                "citylimit": "true" if city else "false",
+                "extensions": "all",
+                "offset": 5,
+                "page": 1,
+            },
+        )
+    except Exception as exc:
+        print(f"⚠️ 高德图片查询失败: {name}: {exc}")
+        return None
+
+    for poi in raw.get("pois", []):
+        if not isinstance(poi, dict):
+            continue
+        poi_name = poi.get("name")
+        if not isinstance(poi_name, str) or not _is_same_attraction(name, poi_name):
+            continue
+        photo_url = _first_photo_url(poi.get("photos"))
+        if photo_url:
+            return photo_url
+    return None
+
+
 @router.get(
     "/photo",
     summary="获取景点图片",
-    description="根据景点名称从Unsplash获取图片"
+    description="根据景点名称获取图片，优先使用高德POI图片，失败后使用Unsplash"
 )
-async def get_attraction_photo(name: str):
+async def get_attraction_photo(name: str, city: Optional[str] = Query(default=None)):
     """
     获取景点图片
 
@@ -122,21 +182,33 @@ async def get_attraction_photo(name: str):
         图片URL
     """
     try:
-        unsplash_service = get_unsplash_service()
+        settings = get_settings()
+        photo_url = None
+        source = "none"
 
-        # 搜索景点图片
-        photo_url = unsplash_service.get_photo_url(f"{name} China landmark")
+        if settings.amap_api_key:
+            photo_url = _get_amap_photo_url(name, city, settings.amap_api_key)
+            if photo_url:
+                source = "amap"
+
+        if not photo_url:
+            unsplash_service = get_unsplash_service()
+            query_prefix = f"{name} {city}" if city else name
+            photo_url = unsplash_service.get_photo_url(f"{query_prefix} China landmark")
 
         if not photo_url:
             # 如果没找到,尝试只用景点名称搜索
             photo_url = unsplash_service.get_photo_url(name)
+        if photo_url and source == "none":
+            source = "unsplash"
 
         return {
             "success": True,
             "message": "获取图片成功",
             "data": {
                 "name": name,
-                "photo_url": photo_url
+                "photo_url": photo_url,
+                "source": source,
             }
         }
 
