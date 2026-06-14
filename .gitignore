@@ -78,9 +78,7 @@ lerna-debug.log*
 backend/.cache/
 frontend/.cache/
 
-# Model, training, and archive artifacts are outside the stable app branch
-training/
-skills/
+# Model and archive artifacts
 *.safetensors
 *.pt
 *.pth

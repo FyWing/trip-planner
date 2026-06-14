@@ -1,4 +1,4 @@
-"""Planner 在线失败样本和偏好候选落盘逻辑。"""
+"""Planner 生成失败和候选结果落盘逻辑。"""
 
 import json
 from datetime import datetime, timezone
@@ -8,7 +8,7 @@ from ..models.schemas import TripPlan, TripRequest
 from ..services.mcp_env import PROJECT_ROOT
 
 
-ONLINE_FEEDBACK_DIR = PROJECT_ROOT / "training" / "data" / "online_feedback"
+ONLINE_FEEDBACK_DIR = PROJECT_ROOT / ".cache" / "planner_feedback"
 PLANNER_FAILURE_LOG = ONLINE_FEEDBACK_DIR / "planner_failures.jsonl"
 PLANNER_DPO_CANDIDATE_LOG = ONLINE_FEEDBACK_DIR / "planner_dpo_candidates.jsonl"
 
