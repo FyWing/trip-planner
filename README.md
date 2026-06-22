@@ -134,7 +134,7 @@
 
 启动前端：
 
-    npm run dev -- --host 0.0.0.0 --port 5173
+    .\node_modules\.bin\vite.cmd --host 0.0.0.0 --port 5173
 
 默认地址：
 
@@ -151,11 +151,11 @@
 然后重新从 frontend 目录启动：
 
     cd F:\Project\trip-planner\helloagents-trip-planner\frontend
-    npm run dev -- --host 0.0.0.0 --port 5173
+    .\node_modules\.bin\vite.cmd --host 0.0.0.0 --port 5173
 
-注意：`npm run dev` 后面的单独 `--` 不能省，它表示把后面的 `--host` 和 `--port` 原样传给 Vite。如果 5173 仍然被其他程序占用，可以临时换端口：
+如果 5173 仍然被其他程序占用，可以临时换端口：
 
-    npm run dev -- --host 0.0.0.0 --port 5174
+    .\node_modules\.bin\vite.cmd --host 0.0.0.0 --port 5174
 
 ## 主要接口
 
